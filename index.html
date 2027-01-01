@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Job scam checker</title>
+<meta name="claude:search" content="A free checker for fake student job offers. Paste a job email or text and it highlights the warning signs, explains each one in plain words and says what to do next. Runs in the browser with no login. Bright orange header, white page, yellow highlighter marks. Like a spam or phishing detector for job messages.">
+<meta name="description" content="Paste a job email or text and see the warning signs of a scam, explained in plain words.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17130f);--ink:light-dark(#1d1410,#f6efe9);--mute:light-dark(#66574d,#bbaa9d);--line:light-dark(#ddd3cb,#40352c);--top:#ff6b35;--hi:light-dark(#ffe14d,#7a6200);--hi2:light-dark(#ffb89c,#8a3413);--red:light-dark(#b3200e,#ff8b73);--soft:light-dark(#fff3ec,#261d16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--top);color:#1d1410;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-block:calc(env(safe-area-inset-top,0px) + 30px) 120px}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800}
+h1{font-size:clamp(34px,6vw,52px);letter-spacing:-.02em}
+header p{margin:10px 0 0;font-size:19px;max-width:44ch}
+h2{font-size:clamp(25px,3.6vw,34px);letter-spacing:-.01em}
+h3{font-size:18px;line-height:1.25}
+.desk{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;margin-top:-92px;align-items:start}
+.card{background:var(--bg);border:2px solid var(--ink);border-radius:6px;padding:20px}
+label{font-weight:700;display:block}
+label small,.note{font-weight:400;color:var(--mute);font-size:15px}
+textarea,input{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1.5px solid var(--mute);border-radius:4px;padding:10px 12px;margin:4px 0 14px;min-height:46px}
+textarea{min-height:220px;resize:vertical;display:block}
+button{font:inherit;font-weight:700;font-size:16px;min-height:44px;padding:8px 14px;border-radius:4px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid #2457d6;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#verdict h2{font-size:clamp(28px,4vw,38px)}
+#verdict p{margin:10px 0 0}
+#verdict.high{background:#b3200e;border-color:#b3200e;color:#fff}
+#verdict.some{background:#ffe14d;border-color:#ffe14d;color:#1d1410}
+#verdict.high .note{color:#fff}#verdict.some .note{color:#1d1410}
+#do{padding-left:20px;margin:14px 0 0}#do li{margin:7px 0}
+.band{padding-block:clamp(36px,5vw,60px)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,52px);margin-top:20px;align-items:start}
+#marked{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.75;background:var(--soft);padding:20px;border-radius:6px}
+mark{background:var(--hi);color:inherit;padding:2px 3px;border-radius:2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+mark.s{background:var(--hi2)}
+mark sup{font-weight:800;font-size:12px;line-height:0;margin-left:2px}
+#signs{list-style:none;margin:0;padding:0}
+#signs li{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+#signs li:first-child{border-top:0;padding-top:0}
+#signs b{width:30px;height:30px;border-radius:3px;display:grid;place-items:center;background:var(--hi);font-weight:800}
+#signs .s b{background:var(--hi2)}
+#signs p{margin:4px 0 0}
+.help{background:var(--soft)}
+.help details{border-top:1px solid var(--line)}
+.help summary{cursor:pointer;font-weight:700;padding:13px 0;min-height:48px}
+.help details p{margin:0 0 16px;max-width:62ch}
+a{color:inherit;text-underline-offset:3px}
+ul.plain{margin:14px 0 0;padding-left:20px}ul.plain li{margin:8px 0}
+footer{padding-block:28px 48px;font-size:15px;color:var(--mute)}footer p{max-width:75ch}
+@media(max-width:800px){.desk,.two{grid-template-columns:1fr}textarea{min-height:180px}}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <h1>Is this job offer a scam?</h1>
+ <p>Paste the email or text. You'll see the warning signs and what to do next.</p>
+</div></header>
+<main>
+<div class="in desk">
+ <div class="card">
+  <label for="msg">The message</label>
+  <textarea id="msg" maxlength="20000" spellcheck="false" placeholder="Paste the whole email or text here"></textarea>
+  <label for="from">Sender's email <small>(optional, but it helps)</small></label>
+  <input id="from" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com">
+  <button id="clear">Clear and paste mine</button>
+  <p class="note" id="exNote" style="margin:14px 0 0">Made-up examples to try:</p>
+  <div class="row" id="ex"></div>
+  <p class="note" style="margin:14px 0 0">Your message stays in your browser. It isn't sent or saved anywhere.</p>
+ </div>
+ <div class="card" id="verdict" aria-live="polite"><h2 id="vT"></h2><p id="vP"></p><ol id="do"></ol></div>
+</div>
+<section class="band" id="why"><div class="in">
+ <h2>What gave it away</h2>
+ <div class="two"><div id="marked"></div><ol id="signs"></ol></div>
+</div></section>
+<section class="band help"><div class="in two" style="margin-top:0">
+ <div>
+  <h2>Already replied?</h2>
+  <p>It happens to a lot of people. Move fast and pick what fits.</p>
+  <details><summary>I deposited a check</summary><p>Don't spend or send any of it, even if it shows as available. Call your bank, say you think the check is fake, and ask what to do.</p></details>
+  <details><summary>I bought gift cards</summary><p>Call the company on the back of the card right away. Say a scammer has the number and ask for a refund. Keep the card and the receipt.</p></details>
+  <details><summary>I sent money by app, wire or crypto</summary><p>Contact the app, wire company or exchange now. Say it was fraud and ask them to reverse it.</p></details>
+  <details><summary>I gave my Social Security number</summary><p>Go to <a href="https://www.identitytheft.gov/">IdentityTheft.gov</a>. It gives you a recovery plan and steps to protect your credit.</p></details>
+  <details><summary>I gave a password</summary><p>Change it now, and anywhere else you used it. Turn on two-factor login. If it was your school account, tell your school's IT help desk.</p></details>
+  <details><summary>I only gave my name or phone number</summary><p>Stop replying and block them. Expect more scam texts, and treat any new job offer by text as suspicious.</p></details>
+ </div>
+ <div>
+  <h2>Report it</h2>
+  <ul class="plain">
+   <li><strong>UW-Milwaukee students:</strong> forward the email to <a href="mailto:abuse@uwm.edu">abuse@uwm.edu</a>, or ask the UWM Help Desk if you're not sure.</li>
+   <li><strong>Other schools:</strong> send it to your IT or security office.</li>
+   <li><strong>Everyone in the US:</strong> report it to the FTC at <a href="https://reportfraud.ftc.gov/">ReportFraud.ftc.gov</a>.</li>
+   <li><strong>Found it on a job board?</strong> Report the posting there too, so it gets taken down.</li>
+  </ul>
+ </div>
+</div></section>
+</main>
+<footer><div class="in">
+ <p>This tool looks for known warning signs, so it can miss a new trick or flag a real job. It doesn't judge spelling or grammar: honest people make mistakes, and scammers can write perfectly.</p>
+ <p>The signs come from alerts by <a href="https://uwm.edu/technology/is-it-a-job-scam">UWM</a>, <a href="https://it.brown.edu/phish-bowl-alerts/research-assistant">Brown</a>, <a href="https://it.cornell.edu/phish/10591">Cornell</a>, <a href="https://security.berkeley.edu/node/1917">UC Berkeley</a>, <a href="https://www.binghamton.edu/police/8-25-26-alert.html">Binghamton</a> and the <a href="https://consumer.ftc.gov/articles/job-scams">FTC</a>. This is an independent student project, not run by any of them.</p>
+</div></footer>
+<script src="rules.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const EX=[
+ ["Research assistant","prof.office.jobs@gmail.com","Hello Student,\n\nThe Department of Biology urgently needs research assistants to work remotely. Pay is $350 weekly for 7 hours a week. No experience is required and students from any department can apply.\n\nTo get the job description, text Professor Lane at (555) 555-0142 with your full name, email address, year of study and department."],
+ ["Personal assistant","","Thanks for getting back to me. You have been hired as my assistant. I'm currently out of town, so we'll meet when I return.\n\nYour first task: I will mail you a check for office supplies. Deposit the check, keep $300 as your first week's pay, then buy gift cards for our clients and send me photos of the codes."],
+ ["Recruiter text","","Hi! I'm a recruiter for a major online store. We have a remote role rating products, earn $150 a day, 60 minutes of work. Reply YES and message me on WhatsApp to start."],
+ ["Genuine job","library-jobs@uwm.edu","Hi Sam,\n\nThanks for applying to be a student desk assistant at the library. You have been selected for an interview. Are you free Tuesday at 2 pm? We'll meet at the front desk.\n\nThe job pays $13 an hour for 10 to 15 hours a week. You can read the full posting on Handshake."]
+];
+const V={
+ high:["Strong signs of a scam","Don't reply, click or send anything yet.",["Look up the employer yourself and call or email them using the contact details on their official site.","Forward it to your school's IT or security office.","Block the sender once you've reported it."]],
+ some:["Be careful with this one","It has signs that real jobs rarely show.",["Look up the employer yourself and ask them if the job is real.","Keep the conversation on email and out of chat apps.","Don't share ID, bank details or money."]],
+ low:["Probably fine, but check","There's one weak sign that real jobs sometimes show too.",["Find the same job on Handshake or the employer's own site.","Never pay, or deposit a check, to get a job."]],
+ none:["No warning signs found","That doesn't prove it's real. Scammers change their wording.",["Find the same job on Handshake or the employer's own site.","Stop if they ever ask for money, gift cards, or a check deposit."]]
+};
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+function show(){
+ const text=$("msg").value,r=checkMessage(text,$("from").value),empty=text.trim().length<25&&!r.signs.length,box=$("verdict");
+ $("do").replaceChildren();$("why").hidden=empty||!r.signs.length;
+ document.querySelectorAll("#ex button").forEach((b,i)=>b.setAttribute("aria-pressed",EX[i][2]===text));
+ if(empty){box.className="card";$("vT").textContent="Paste a message to start";$("vP").textContent="Use the whole thing, including the greeting and the sign-off. More text means a better check.";return}
+ const[t,p,d]=V[r.level],n=r.signs.length;
+ box.className="card "+r.level;$("vT").textContent=t;$("vP").textContent=(n>1?`${n} warning signs found. `:"")+p;
+ d.forEach(x=>$("do").append(el("li",x)));
+ // Everything from the message goes in as text, never as HTML
+ const out=$("marked");out.replaceChildren();let at=0;
+ for(const m of r.marks){if(m.a<at)continue;const i=r.signs.findIndex(s=>s.id===m.id);
+  out.append(text.slice(at,m.a));const k=el("mark",text.slice(m.a,m.b),r.signs[i].w===3?"s":"");k.append(el("sup",i+1));out.append(k);at=m.b}
+ out.append(text.slice(at));
+ $("signs").replaceChildren(...r.signs.map((s,i)=>{const li=el("li",null,s.w===3?"s":""),d=el("div");d.append(el("h3",s.name),el("p",s.why));if(s.sender)d.append(el("p","Found in the sender's address.","note"));li.append(el("b",i+1),d);return li}));
+}
+EX.forEach(([n,f,t])=>{const b=el("button",n);b.onclick=()=>{$("msg").value=t;$("from").value=f;show()};$("ex").append(b)});
+$("msg").oninput=$("from").oninput=show;
+$("clear").onclick=()=>{$("msg").value=$("from").value="";show();$("msg").focus()};
+$("msg").value=EX[0][2];$("from").value=EX[0][1];show();
+}
+</script>
+</body>
+</html>
