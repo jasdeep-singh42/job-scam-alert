@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Job scam checker</title>
-<meta name="claude:search" content="A free checker for fake student job offers. Paste a job email or text and it highlights the warning signs, explains each one in plain words and says what to do next. Runs in the browser with no login. Bright orange header, white page, yellow highlighter marks. Like a spam or phishing detector for job messages.">
+<meta name="claude:search" content="A free checker and reply writer for student job offers. Paste a job email or text and it highlights the warning signs, explains each one in plain words, says what to do next, and drafts a safe reply when the message might be real. Runs in the browser with no login. Bright orange header, white page, yellow highlighter marks. Like a spam or phishing detector for job messages.">
 <meta name="description" content="Paste a job email or text and see the warning signs of a scam, explained in plain words.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +38,11 @@ button:hover{background:var(--soft)}
 #verdict.some{background:#ffe14d;border-color:#ffe14d;color:#1d1410}
 #verdict.high .note{color:#fff}#verdict.some .note{color:#1d1410}
 #do{padding-left:20px;margin:14px 0 0}#do li{margin:7px 0}
+.col{display:grid;gap:20px}
+#reply h2{font-size:25px}#reply .note{margin:8px 0 0}
+#out{min-height:250px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin-bottom:8px}.chk input{width:22px;min-height:22px;margin:0}
+button[aria-pressed=true],.main{background:var(--ink);color:var(--bg)}button[aria-pressed=true]:hover,.main:hover{background:var(--ink);opacity:.88}
 .band{padding-block:clamp(36px,5vw,60px)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,52px);margin-top:20px;align-items:start}
 #marked{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.75;background:var(--soft);padding:20px;border-radius:6px}
@@ -63,7 +68,7 @@ footer{padding-block:28px 48px;font-size:15px;color:var(--mute)}footer p{max-wid
 <body>
 <header><div class="in">
  <h1>Is this job offer a scam?</h1>
- <p>Paste the email or text. You'll see the warning signs and what to do next.</p>
+ <p>Paste the email or text. You'll see the warning signs, and get a safe reply if it might be real.</p>
 </div></header>
 <main>
 <div class="in desk">
@@ -77,7 +82,22 @@ footer{padding-block:28px 48px;font-size:15px;color:var(--mute)}footer p{max-wid
   <div class="row" id="ex"></div>
   <p class="note" style="margin:14px 0 0">Your message stays in your browser. It isn't sent or saved anywhere.</p>
  </div>
- <div class="card" id="verdict" aria-live="polite"><h2 id="vT"></h2><p id="vP"></p><ol id="do"></ol></div>
+ <div class="col">
+  <div class="card" id="verdict" aria-live="polite"><h2 id="vT"></h2><p id="vP"></p><ol id="do"></ol></div>
+  <div class="card" id="reply">
+   <h2 id="rT"></h2>
+   <p class="note" id="rP"></p>
+   <div id="rBox">
+    <div class="row" id="kinds"><button data-kind="ask" aria-pressed="true">Ask questions</button><button data-kind="no" aria-pressed="false">Say no thanks</button></div>
+    <label for="out" style="margin-top:14px">Your reply <small>(you can edit it)</small></label>
+    <textarea id="out"></textarea>
+    <label for="name">Your first name <small>(optional)</small></label>
+    <input id="name" maxlength="40" autocomplete="off">
+    <label class="chk"><input type="checkbox" id="student" checked> Mention that I'm a student</label>
+    <button id="copy" class="main">Copy reply</button> <span class="note" id="copied" role="status"></span>
+   </div>
+  </div>
+ </div>
 </div>
 <section class="band" id="why"><div class="in">
  <h2>What gave it away</h2>
@@ -110,6 +130,7 @@ footer{padding-block:28px 48px;font-size:15px;color:var(--mute)}footer p{max-wid
  <p>The signs come from alerts by <a href="https://uwm.edu/technology/is-it-a-job-scam">UWM</a>, <a href="https://it.brown.edu/phish-bowl-alerts/research-assistant">Brown</a>, <a href="https://it.cornell.edu/phish/10591">Cornell</a>, <a href="https://security.berkeley.edu/node/1917">UC Berkeley</a>, <a href="https://www.binghamton.edu/police/8-25-26-alert.html">Binghamton</a> and the <a href="https://consumer.ftc.gov/articles/job-scams">FTC</a>. This is an independent student project, not run by any of them.</p>
 </div></footer>
 <script src="rules.js"></script>
+<script src="reply.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -117,17 +138,29 @@ const EX=[
  ["Research assistant","prof.office.jobs@gmail.com","Hello Student,\n\nThe Department of Biology urgently needs research assistants to work remotely. Pay is $350 weekly for 7 hours a week. No experience is required and students from any department can apply.\n\nTo get the job description, text Professor Lane at (555) 555-0142 with your full name, email address, year of study and department."],
  ["Personal assistant","","Thanks for getting back to me. You have been hired as my assistant. I'm currently out of town, so we'll meet when I return.\n\nYour first task: I will mail you a check for office supplies. Deposit the check, keep $300 as your first week's pay, then buy gift cards for our clients and send me photos of the codes."],
  ["Recruiter text","","Hi! I'm a recruiter for a major online store. We have a remote role rating products, earn $150 a day, 60 minutes of work. Reply YES and message me on WhatsApp to start."],
+ ["Recruiter, no company","","Hi, I am hiring a Data Analyst. $90,000 - $120,000 a year, full-time, remote. Your profile looks relevant. If interested, please share your updated CV, current location and notice period."],
  ["Genuine job","library-jobs@uwm.edu","Hi Sam,\n\nThanks for applying to be a student desk assistant at the library. You have been selected for an interview. Are you free Tuesday at 2 pm? We'll meet at the front desk.\n\nThe job pays $13 an hour for 10 to 15 hours a week. You can read the full posting on Handshake."]
 ];
 const V={
  high:["Strong signs of a scam","Don't reply, click or send anything yet.",["Look up the employer yourself and call or email them using the contact details on their official site.","Forward it to your school's IT or security office.","Block the sender once you've reported it."]],
- some:["Be careful with this one","It has signs that real jobs rarely show.",["Look up the employer yourself and ask them if the job is real.","Keep the conversation on email and out of chat apps.","Don't share ID, bank details or money."]],
+ some:["Be careful with this one","It might be real, but check a few things before you trust it.",["Look up the employer yourself and ask them if the job is real.","Keep the conversation on email and out of chat apps.","Don't share ID, bank details or money."]],
  low:["Probably fine, but check","There's one weak sign that real jobs sometimes show too.",["Find the same job on Handshake or the employer's own site.","Never pay, or deposit a check, to get a job."]],
  none:["No warning signs found","That doesn't prove it's real. Scammers change their wording.",["Find the same job on Handshake or the employer's own site.","Stop if they ever ask for money, gift cards, or a check deposit."]]
 };
+let kind="ask";
+function drawReply(text,r,empty){
+ $("reply").hidden=empty;if(empty)return;
+ const d=makeReply(text,r,{name:$("name").value.trim(),student:$("student").checked,kind});
+ $("rBox").hidden=!d.send;$("copied").textContent="";
+ $("rT").textContent=d.send?"A safe reply":"Don't reply to this one";
+ $("rP").textContent=d.send?"It asks for what's missing and gives nothing private away. Read it, then send it from your own email.":"Any answer tells them your address works, and more messages will follow. If you think the job could be real, contact the employer through their official site.";
+ $("out").value=d.text;
+ document.querySelectorAll("#kinds button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.kind===kind));
+}
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 function show(){
  const text=$("msg").value,r=checkMessage(text,$("from").value),empty=text.trim().length<25&&!r.signs.length,box=$("verdict");
+ drawReply(text,r,empty);
  $("do").replaceChildren();$("why").hidden=empty||!r.signs.length;
  document.querySelectorAll("#ex button").forEach((b,i)=>b.setAttribute("aria-pressed",EX[i][2]===text));
  if(empty){box.className="card";$("vT").textContent="Paste a message to start";$("vP").textContent="Use the whole thing, including the greeting and the sign-off. More text means a better check.";return}
@@ -143,6 +176,10 @@ function show(){
 }
 EX.forEach(([n,f,t])=>{const b=el("button",n);b.onclick=()=>{$("msg").value=t;$("from").value=f;show()};$("ex").append(b)});
 $("msg").oninput=$("from").oninput=show;
+const redo=()=>drawReply($("msg").value,checkMessage($("msg").value,$("from").value),false);
+$("name").oninput=$("student").onchange=redo;
+document.querySelectorAll("#kinds button").forEach(b=>b.onclick=()=>{kind=b.dataset.kind;redo()});
+$("copy").onclick=()=>{const ok=()=>{$("copied").textContent="Copied"},no=()=>{$("out").select();$("copied").textContent="Select the text and copy it"};try{navigator.clipboard.writeText($("out").value).then(ok,no)}catch(e){no()}};
 $("clear").onclick=()=>{$("msg").value=$("from").value="";show();$("msg").focus()};
 $("msg").value=EX[0][2];$("from").value=EX[0][1];show();
 }

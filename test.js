@@ -3,6 +3,7 @@
 // university and FTC alerts; none is a copy of a real email. Add real ones to real-messages.json.
 const fs = require("fs");
 const { checkMessage } = require("./rules.js");
+const { makeReply } = require("./reply.js");
 const scam = [
   ["prof, text", "", "The Department of Computer Science needs student research assistants to work remotely for $350 weekly. Text Professor Lane at (555) 555-0101 with your full name, email address, year of study and department."],
   ["gmail prof", "deptsecretary@gmail.com", "Our biology department is hiring a part time assistant. Tasks are simple and done from home. Write back for the job description."],
@@ -16,9 +17,11 @@ const scam = [
   ["reship", "", "Shipping coordinator, work from home. Packages arrive at your home and you relabel them. Monthly pay."],
   ["ssn", "", "You have been selected for the data entry role. Send your social security number and bank account details so we can set up payroll."],
   ["architects", "", "Your resume was reviewed and you have been chosen for an online interview. Data clerk, $1,000 a week. Text us your full name, year of study and department."],
+  ["recruiter, no company", "", "Hi Sam, I am hiring a Data Engineer. $100,000 to $145,000 a year, remote. Your profile looks relevant. Please share your updated CV, location and notice period."],
   ["no grammar mistakes", "", "Dear student, we are pleased to offer a remote position. No experience is required and slots are limited. Kindly share your alternate email to proceed."],
 ];
 const real = [
+  ["named recruiter", "", "Hi Sam, I'm hiring a summer analyst at Northfield Foods in Milwaukee. The posting is on Handshake. If you're interested, please send your resume."],
   ["library", "jobs@uwm.edu", "The library is hiring student desk assistants for spring. Pay is $13 an hour, 10 to 15 hours a week. Apply on Handshake by January 20."],
   ["interview", "maria@insurer.example", "Hi Sam, thanks for applying to our IT internship. You have been selected for an interview. Are you free Tuesday at 2 pm? We'll meet at our Milwaukee office."],
   ["offer", "hr@factory.example", "We're glad to offer you the summer internship at $27 an hour, 40 hours a week. Your offer letter is in the Workday portal. A background check is required before you start."],
@@ -47,4 +50,11 @@ if (fs.existsSync("real-messages.json")) {
   const d = JSON.parse(fs.readFileSync("real-messages.json", "utf8"));
   for (const [k, w] of [["scam", true], ["genuine", false]]) run((d[k] || []).map((m, i) => [`#${i + 1}`, m.from, m.text]), w, `Real ${k} messages`);
 }
+// Replies: none for strong scams, and never any private details
+let rep = 0, all = [...scam, ...real];
+for (const [name, from, text] of all) {
+  const r = checkMessage(text, from), d = makeReply(text, r, { student: true });
+  if (d.send === (r.level !== "high") && !/undefined|social security|bank/i.test(d.text)) rep++; else { bad++; console.log("  WRONG REPLY", name); }
+}
+console.log(`Replies: ${rep} of ${all.length} right`);
 process.exit(bad ? 1 : 0);

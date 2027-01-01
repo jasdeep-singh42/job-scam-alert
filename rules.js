@@ -5,6 +5,9 @@
   const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
   const ORG = /\b(university|college|department|professor|prof\.|dean|faculty|inc\b|llc|corporation|company|hiring manager|human resources|hr team|recruit)/i;
 
+  // A rough test for "names an employer": an organization word, or "at/with/join Somename"
+  const NAMED = /\b(?:University|College|Library|Department|Inc|LLC|Ltd|Corp|Corporation|Hospital|School)\b|\b(?:at|with|join|from|behalf of) (?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|I\b)[A-Z][a-zA-Z&]+/;
+
   const RULES = [
     { id: "check", w: 3, name: "Sends you a check to deposit",
       why: "The check looks real and the money may show in your account, then the bank finds out it's fake. You owe the bank everything you spent.",
@@ -63,6 +66,9 @@
     { id: "link", w: 2, name: "Shortened link",
       why: "A short link hides where it really goes.",
       re: [/\b(?:https?:\/\/)?(?:bit\.ly|tinyurl\.com|t\.co|cutt\.ly|rb\.gy|is\.gd|shorturl\.at)\/\S+/gi] },
+    { id: "flatter", w: 1, name: "Praise that fits anyone",
+      why: "If they'd really read your profile, they'd say what stood out. This line can go to thousands of people.",
+      re: [/\byour (?:profile|background|resume|cv|experience)\b[^.\n]{0,25}\b(?:relevant|match(?:es)?|(?:good|great|perfect|strong) fit|impress(?:ed|ive)|stood out|caught)\b/gi] },
     { id: "urgent", w: 1, name: "Rushes you",
       why: "Pressure stops you from checking.",
       re: [/\burgent(?:ly)?\b/gi, /\b(?:act|respond|reply|apply) (?:now|fast|immediately|asap)\b/gi, /\blimited (?:slots?|spots?|positions?)\b/gi, /\bslots? (?:is|are) limited\b/gi, /\bfirst[- ]come,? first[- ]served?\b/gi] },
@@ -122,6 +128,15 @@
         "Professors and companies write from their own domain, such as uwm.edu. Anyone can open a Gmail account in any name.", inBody);
       if (fromFree) signs.find(s => s.id === "free").sender = true;
     }
+    // Cold recruiter messages: what matters is what they leave out
+    const pitch = [...t.matchAll(/\b(?:I am|I'm|we are|we're) (?:currently |urgently )?(?:hiring|recruiting|looking for)\b/gi)];
+    const workDomain = (from.match(EMAIL) || []).some(e => !FREE.test(e));
+    if ((pitch.length || signs.some(s => s.id === "flatter")) && !workDomain && !NAMED.test(t)) {
+      add("nocompany", 1, "Doesn't say which company", "A real recruiter can tell you who the job is with. Without a name, you have nothing to check.", pitch);
+      const cv = [...t.matchAll(/\b(?:share|send|forward|provide)\b[^.\n]{0,30}\b(?:cv|resume|r\u00e9sum\u00e9)\b/gi)];
+      if (cv.length) add("cvfirst", 1, "Wants your resume before saying who they are", "A resume has your phone, email and work history. Find out who's asking first.", cv);
+    }
+
     signs.sort((a, b) => b.w - a.w);
     const score = signs.reduce((n, s) => n + s.w, 0);
     const level = signs.some(s => s.w === 3) || score >= 4 ? "high" : score >= 2 ? "some" : score ? "low" : "none";
